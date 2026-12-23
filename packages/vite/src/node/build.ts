@@ -742,6 +742,22 @@ export function resolveRolldownOptions(
             findNearestPackageData(root, packageCache)?.data.type,
           )
         : 'js'
+    const { codeSplitting } = output
+    if (
+      options.cssCodeSplit &&
+      typeof codeSplitting === 'object' &&
+      codeSplitting?.inlineChunks &&
+      codeSplitting.inlineChunks.exclude === undefined
+    ) {
+      // A later lazy route could otherwise reapply shared CSS after local overrides.
+      output = {
+        ...output,
+        codeSplitting: {
+          ...codeSplitting,
+          inlineChunks: { ...codeSplitting.inlineChunks, exclude: CSS_LANGS_RE },
+        },
+      }
+    }
     const resolvedMinify =
       options.minify === 'oxc'
         ? libOptions && (format === 'es' || format === 'esm')

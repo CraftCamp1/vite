@@ -721,6 +721,32 @@ describe('build', () => {
       })) as RolldownOutput
     }
 
+    test('keeps small shared styles out of lazy route stylesheets', async () => {
+      const root = resolve(
+        dirname,
+        'fixtures/css-single-bundle-inline-common-chunks',
+      )
+      const { output } = (await build({
+        root,
+        logLevel: 'silent',
+        build: {
+          write: false,
+          cssMinify: false,
+          rolldownOptions: {
+            input: resolve(root, 'routes.js'),
+            preserveEntrySignatures: 'exports-only',
+            output: { codeSplitting: { inlineChunks: { maxSize: 16_384 } } },
+          },
+        },
+      })) as RolldownOutput
+
+      const shared = output.filter(
+        (item) =>
+          item.type === 'asset' && String(item.source).includes('color: red'),
+      )
+      expect(shared).toHaveLength(1)
+    })
+
     test('keeps a large shared stylesheet in a single asset', async () => {
       const { output } = await buildProject(true)
       const sharedAssets = output.filter(
